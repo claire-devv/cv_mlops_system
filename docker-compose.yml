@@ -1,0 +1,31 @@
+version: "3.9"
+
+# This Compose file runs the API and Prefect flow in separate
+# containers. Each service installs the Python dependencies from
+# ``requirements.txt`` on startup. The API exposes port 8000 on the
+# host. Prefect will generate a new dataset and train the model.
+
+services:
+  api:
+    image: python:3.10-slim
+    working_dir: /code
+    volumes:
+      - ./:/code
+    command: >-
+      bash -c "pip install --no-cache-dir -r requirements.txt && \
+      uvicorn app:app --host 0.0.0.0 --port 8000"
+    ports:
+      - "8000:8000"
+    environment:
+      MODEL_PATH: models/model.pkl
+
+  prefect:
+    image: python:3.10-slim
+    working_dir: /code
+    volumes:
+      - ./:/code
+    command: >-
+      bash -c "pip install --no-cache-dir -r requirements.txt && \
+      python prefect_flow.py"
+    depends_on:
+      - api
